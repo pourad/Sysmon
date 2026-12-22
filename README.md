@@ -36,7 +36,7 @@ It started as a small Python/Tkinter script and was rebuilt with a **Flutter** i
 - Alerts when usage crosses your thresholds, plus a log file for later review
 - A process watcher that tells you when an app closes or crashes
 - A **gaming mode** that raises the alert limits while you play, so a heavy game does not cause false alarms
-- Light and dark themes and a title bar that matches the app colours
+- A modern **frosted-glass** interface with a softly **animated background**, and a title bar that blends into it
 - One-click updates straight from GitHub Releases
 
 <!--
@@ -45,8 +45,8 @@ It started as a small Python/Tkinter script and was rebuilt with a **Flutter** i
 | Dashboard | Temperatures |
 |:--:|:--:|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Temps](docs/screenshots/temps.png) |
-| **Settings** | **Light theme** |
-| ![Settings](docs/screenshots/settings.png) | ![Light](docs/screenshots/light.png) |
+| **Settings** | **Network test** |
+| ![Settings](docs/screenshots/settings.png) | ![Network](docs/screenshots/network.png) |
 -->
 
 ---
@@ -71,9 +71,10 @@ It started as a small Python/Tkinter script and was rebuilt with a **Flutter** i
 - **Smart alerts** — a banner appears when CPU, RAM or GPU reaches the critical level. A cooldown prevents alert spam.
 - **Process watcher** — type a process name or PID. If it disappears, SysMon shows a crash alert and records it.
 - **Colour-coded values** — green, yellow and red follow your thresholds everywhere (gauges, bars, temperatures).
-- **Light / dark mode** — switch with the button at the bottom of the sidebar. The window title bar follows the theme.
+- **Frosted-glass design** — translucent, blurred cards over a flowing animated background. To make the app lighter, set `kGlassBlur = 0` or `kAnimatedBackground = false` in `lib/config.dart`.
+- **What's new** — after an update (or the first launch), a popup shows the release notes of the installed version once.
 - **Update banner** — a few seconds after start, SysMon quietly checks GitHub and shows a banner if a new version exists.
-- **Gaming mode** — a switch in Settings. While it is on, SysMon uses higher limits for CPU, RAM and GPU, so a heavy game does not trigger false alarms or fill the log. Alerts are not switched off: if usage crosses the gaming limits, you still get a banner. A small *Gaming mode* badge shows on the dashboard while it is active.
+- **Gaming mode** — a switch in Settings. While it is on, SysMon uses higher limits for CPU, RAM and GPU, so a heavy game does not trigger false alarms or fill the log. Alerts are not switched off: if usage crosses the gaming limits, you still get a banner. A small *Gaming mode* badge shows on the dashboard while it is active. While it is on, the animated background and the blur are paused automatically, so nothing moves and the GPU stays free for the game (you can switch this off in the same card).
 - **Reset to defaults** — with a confirmation dialog, so settings are never reset by accident.
 - **Offline indicator** — the dashboard shows `● Live` or `● Offline` so you always know whether data is arriving.
 
@@ -208,7 +209,7 @@ Lines are tagged so they are easy to search:
 | `[CRASH]` | A watched process closed |
 | `[SETTINGS]` | Settings were applied or reset |
 
-> Settings and the chosen theme are kept while the app is open. They return to the defaults after a restart.
+> Settings are kept while the app is open. They return to the defaults after a restart.
 
 ---
 
@@ -303,7 +304,8 @@ See [`BUILD.md`](BUILD.md) for the full guide, including the Administrator manif
 
 | I want to change… | Where |
 |---|---|
-| Colours (dark and light) | `lib/config.dart` → `AppColors` |
+| Colours | `lib/config.dart` → `AppColors` |
+| The glass look and the animated background | `lib/config.dart` → `kGlassBlur`, `kGlassRadius`, `kAnimatedBackground`, `kBackgroundFps` (the shapes and colours are in `lib/widgets/animated_background.dart`) |
 | Text sizes and styles | `lib/config.dart` → `AppText` |
 | Temperature colour limits | `lib/config.dart` → `kTempLimits` |
 | The GitHub repository used for updates | `lib/config.dart` → `kGithubRepo` |
@@ -330,10 +332,11 @@ sysmon/
 │   ├── api.dart                Talks to the backend
 │   ├── temp_tracker.dart       Temperature min / avg / max tracking
 │   ├── updater.dart            GitHub release check, download and install
+│   ├── whats_new.dart          "What's new" popup after an update
 │   ├── backend_launcher.dart   Starts the backend in the installed app
 │   ├── net_quality.dart        Internet quality test controller
 │   ├── gaming.dart             Gaming-mode limits
-│   ├── widgets/                Reusable UI pieces (cards, buttons, gauge, charts)
+│   ├── widgets/                Reusable UI pieces (glass cards, buttons, gauge, charts, title bar, animated background)
 │   └── pages/                  One file per page
 ├── build_release.bat           Builds the app and backend
 ├── installer.iss               Inno Setup installer script
@@ -360,7 +363,7 @@ sysmon/
 
 ## 🧭 Ideas for the future
 
-- Remember settings and theme between launches
+- Remember settings between launches
 - Temperature alerts with the same banner used for CPU and RAM
 - A single native helper to read sensors directly, replacing the Python backend and the separate LibreHardwareMonitor window
 - Support for AMD and Intel GPU usage

@@ -11,9 +11,12 @@ import 'package:flutter/material.dart';
 ///    و توی بک‌اند HOST رو "0.0.0.0" کن.
 const String kBaseUrl = 'http://127.0.0.1:8765';
 
-const String kAppVersion = '1.3.0';
+/// شماره‌ی نسخه‌ی همین build. هر بار آپدیت منتشر می‌کنی بالاترش ببر
+/// (و همین عدد رو توی pubspec.yaml و installer.iss هم عوض کن).
+const String kAppVersion = '2.1.0';
 
-/// ریپازیتوری گیت‌هاب برای آپدیت: 'نام‌کاربری/نام‌ریپو' (باید public باشه)
+/// ریپازیتوری گیت‌هاب که آپدیت‌ها ازش دانلود می‌شه:  'نام‌کاربری/نام‌ریپو'
+/// مثال:  'raven/sysmon'   (ریپازیتوری باید public باشه)
 const String kGithubRepo = 'pourad/Sysmon';
 
 /// چند نمونه توی نمودارها نگه داشته بشه (هر نمونه = یک tick)
@@ -33,32 +36,50 @@ const Map<String, List<int>> kTempLimits = {
 /// صفحه‌های برنامه. ترتیب این‌ها = ترتیب منوی کناری.
 enum AppTab { dashboard, cpu, gpu, ram, network, temps, log, settings }
 
-// ── تم (تیره / روشن) ─────────────────────────────────────────────────────────
+// ── ظاهر: شیشه‌ای + پس‌زمینه‌ی متحرک ─────────────────────────────────────────────
+// (حالت تیره/روشن حذف شد؛ برنامه یک طرح ثابتِ شیشه‌ای داره.)
+
+/// false = پس‌زمینه ثابت می‌شه (مصرف کمتر CPU/GPU)
+const bool kAnimatedBackground = true;
+
+/// تعداد فریم در ثانیه‌ی انیمیشن پس‌زمینه (پایین‌تر = سبک‌تر)
+const int kBackgroundFps = 24;
+
+/// شدت تاری پشت کارت‌های شیشه‌ای. 0 = بدون تاری (سبک‌ترین)
+const double kGlassBlur = 14;
+
+/// گردی گوشه‌ی کارت‌ها
+const double kGlassRadius = 20;
+
+/// کنترل افکت‌های سنگین (تاری پشت کارت‌ها + حرکت پس‌زمینه).
+/// وقتی «حالت گیمینگ» روشن باشه و گزینه‌ی Freeze فعال باشه، false می‌شه و همه‌چیز ثابت می‌ایسته.
+class AppEffects {
+  static final ValueNotifier<bool> active = ValueNotifier<bool>(true);
+}
+
+/// فقط برای سازگاری با کدهای قدیمی نگه داشته شده و دیگه کاری نمی‌کنه.
 class AppTheme {
-  /// true = تیره ، false = روشن. با monitor.toggleTheme() عوض می‌شه.
   static final ValueNotifier<bool> dark = ValueNotifier<bool>(true);
-  static bool get isDark => dark.value;
+  static bool get isDark => true;
 }
 
 // ── رنگ‌ها ───────────────────────────────────────────────────────────────────
-// هر رنگ دو مقدار داره:  _p(رنگِ تیره, رنگِ روشن)
-// برای عوض کردن یک رنگ، همون خط رو ویرایش کن.
-// (فرمول هگزا: #D3DAD9  →  Color(0xFFD3DAD9) )
+// رنگ‌های با شفافیت (0x1A... = ۱۰٪ سفید) همون «شیشه» هستن.
 class AppColors {
-  static Color _p(Color dark, Color light) => AppTheme.isDark ? dark : light;
-
-   static Color get bg => _p(const Color(0xFF102151), const Color(0xFFD3DAD9)); // پس‌زمینه‌ی کل برنامه
-  static Color get card => _p(const Color(0xFF1B2442), const Color(0xFFF3F6F6)); // کارت‌ها
-  static Color get border => _p(const Color(0xFF30363D), const Color(0xFFB4BFBE));
-  static Color get border2 => _p(const Color(0xFF21262D), const Color(0xFFE1E7E6));
-  static Color get text1 => _p(const Color(0xFFE6EDF3), const Color(0xFF1B1F23)); // متن اصلی
-  static Color get text2 => _p(const Color(0xFF8B949E), const Color(0xFF57606A)); // متن کم‌رنگ‌تر
-  static Color get text3 => _p(const Color(0xFFE6EDF3), const Color(0xFF8C959F)); // متن خیلی کم‌رنگ
-  static Color get ok => _p(const Color(0xFF3FB950), const Color(0xFF1A7F37)); // سبز
-  static Color get warn => _p(const Color(0xFFD29922), const Color.fromARGB(255, 255, 202, 96)); // زرد
-  static Color get crit => _p(const Color(0xFFF85149), const Color(0xFFCF222E)); // قرمز
-  static Color get blue => _p(const Color(0xFF7965C1), const Color(0xFF0969DA));
-  static Color get navActive => _p(const Color(0xFF21262D), const Color(0xFFE1E7E6));
+  static const bg = Color(0xFF070B2A); // پایه‌ی پس‌زمینه
+  static const card = Color(0xFF141A45); // سطح کاملاً مات (پنجره‌ی تأیید و ...)
+  static const border = Color(0x33FFFFFF); // لبه‌ی شیشه (۲۰٪ سفید)
+  static const border2 = Color(0x1AFFFFFF); // پرکننده‌ی ملایم (۱۰٪ سفید): کادر ورودی، ترک نوارها
+  static const text1 = Color(0xFFF1F5FF); // متن اصلی
+  static const text2 = Color(0xFFB9C3E6); // متن کم‌رنگ‌تر
+  static const text3 = Color(0xFF8590BA); // متن خیلی کم‌رنگ
+  static const ok = Color(0xFF3DDC84); // سبز
+  static const warn = Color(0xFFFFB020); // زرد / نارنجی
+  static const crit = Color(0xFFFF4D6D); // قرمز
+  static const blue = Color(0xFF5B8CFF);
+  static const accent = Color(0xFF8B5CF6); // بنفش اصلی (دکمه‌ها، منوی فعال)
+  static const accent2 = Color(0xFF4F7BFF); // آبی کنار بنفش (گرادیان)
+  static const navActive = Color(0x2EFFFFFF); // انتخاب‌شده‌ها (۱۸٪ سفید)
 }
 
 /// بر اساس مقدار، رنگ سبز / زرد / قرمز برمی‌گردونه
@@ -70,14 +91,14 @@ Color colorForValue(double v, int warn, int crit) {
 
 // ── استایل متن‌ها ────────────────────────────────────────────────────────────
 class AppText {
-  static TextStyle get title =>
-      TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.text1);
-  static TextStyle get body => TextStyle(fontSize: 13, color: AppColors.text1);
-  static TextStyle get small => TextStyle(fontSize: 12, color: AppColors.text2);
-  static TextStyle get caption => TextStyle(fontSize: 11, color: AppColors.text3);
-  static TextStyle get value =>
-      TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.text1);
-  static TextStyle get mono =>
+  static const title = TextStyle(
+      fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.text1);
+  static const body = TextStyle(fontSize: 13, color: AppColors.text1);
+  static const small = TextStyle(fontSize: 12, color: AppColors.text2);
+  static const caption = TextStyle(fontSize: 11, color: AppColors.text3);
+  static const value = TextStyle(
+      fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.text1);
+  static const mono =
       TextStyle(fontSize: 13, color: AppColors.text1, fontFamily: 'monospace');
 }
 

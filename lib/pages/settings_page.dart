@@ -65,7 +65,22 @@ class _SettingsPageState extends State<SettingsPage> {
                     'alert thresholds, so a heavy game does not cause false alarms or fill the log. '
                     'Alerts are not switched off: crossing these limits still shows a banner.',
                     style: AppText.caption),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
+                // با روشن شدن حالت گیمینگ، تاری و انیمیشن پس‌زمینه خودکار متوقف می‌شه
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Freeze animations and blur while gaming mode is on',
+                          style: AppText.small),
+                    ),
+                    Switch(
+                      value: monitor.gaming.freezeEffects,
+                      activeTrackColor: AppColors.ok,
+                      onChanged: (v) => monitor.setGamingFreeze(v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Text('Limits in gaming mode (%)', style: AppText.small),
                 const SizedBox(height: 6),
                 _slider('CPU warn (gaming)', gDraft.cpuWarn, 10, 100, (v) => gDraft.cpuWarn = v),

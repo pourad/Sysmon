@@ -29,6 +29,9 @@ import 'pages/ram_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/temps_page.dart';
 import 'updater.dart';
+import 'whats_new.dart';
+import 'widgets/animated_background.dart';
+import 'widgets/common.dart';
 import 'widgets/title_bar.dart';
 
 Future<void> main() async {
@@ -56,6 +59,9 @@ Future<void> main() async {
 
   // چند ثانیه بعد از باز شدن برنامه، بی‌صدا چک کن نسخه‌ی جدید اومده یا نه
   Future.delayed(const Duration(seconds: 6), _checkUpdateOnStart);
+
+  // بعد از آپدیت (یا اولین اجرا)، یک‌بار پنجره‌ی «What's new» نشون بده
+  Future.delayed(const Duration(seconds: 3), showWhatsNewIfNeeded);
 }
 
 Future<void> _checkUpdateOnStart() async {
@@ -70,25 +76,20 @@ class SysMonApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // هر وقت تم عوض شد، کل MaterialApp با رنگ‌های جدید دوباره ساخته می‌شه
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.dark,
-      builder: (context, isDark, _) {
-        final scheme = isDark
-            ? ColorScheme.dark(primary: AppColors.blue, surface: AppColors.card)
-            : ColorScheme.light(primary: AppColors.blue, surface: AppColors.card);
-        return MaterialApp(
-          title: 'System Monitor',
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            brightness: isDark ? Brightness.dark : Brightness.light,
-            scaffoldBackgroundColor: AppColors.bg,
-            colorScheme: scheme,
-          ),
-          home: const HomeShell(),
-        );
-      },
+    return MaterialApp(
+      navigatorKey: rootNavigatorKey, // برای پنجره‌ی What's new
+      title: 'System Monitor',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: AppColors.bg,
+        colorScheme: const ColorScheme.dark(
+          primary: AppColors.accent,
+          surface: AppColors.card,
+        ),
+      ),
+      home: const HomeShell(),
     );
   }
 }
@@ -114,11 +115,11 @@ class _NavItem {
 }
 
 const List<_NavItem> _navItems = [
-  _NavItem(AppTab.dashboard, Icons.dashboard_outlined, 'Dashboard'),
+  _NavItem(AppTab.dashboard, Icons.grid_view_rounded, 'Dashboard'),
   _NavItem(AppTab.cpu, Icons.memory, 'CPU'),
   _NavItem(AppTab.gpu, Icons.desktop_windows_outlined, 'GPU'),
-  _NavItem(AppTab.ram, Icons.storage_outlined, 'RAM'),
-  _NavItem(AppTab.network, Icons.network_check, 'Network'),
+  _NavItem(AppTab.ram, Icons.storage_rounded, 'RAM'),
+  _NavItem(AppTab.network, Icons.wifi, 'Network'),
   _NavItem(AppTab.temps, Icons.thermostat, 'Temps'),
   _NavItem(AppTab.log, Icons.description_outlined, 'Log'),
   _NavItem(AppTab.settings, Icons.settings_outlined, 'Settings'),
@@ -131,44 +132,52 @@ class HomeShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          // ⭐ نوار بالای پنجره (هم‌رنگ برنامه)
-          const AppTitleBar(),
-          Expanded(
-            child: Row(
-              children: [
-                const _Sidebar(),
-                Expanded(
-                  child: ListenableBuilder(
-                    listenable: Listenable.merge([monitor, updater]),
-                    builder: (context, _) {
-                      return Column(
-                        children: [
-                          // بنر «آپدیت اومده» (بعد از چک خودکار موقع باز شدن)
-                          if (updater.noticeVisible && updater.info != null)
-                            _UpdateBanner(version: updater.info!.version),
-                          if (monitor.bannerText != null)
-                            _AlertBanner(
-                                text: monitor.bannerText!,
-                                color: monitor.bannerColor),
-                          Expanded(
-                            // IndexedStack همه‌ی صفحه‌ها رو نگه می‌داره و فقط یکی رو نشون می‌ده
-                            // (برای همین اسلایدرهای Settings با عوض کردن تب پاک نمی‌شن)
-                            child: IndexedStack(
-                              index: monitor.tab.index,
-                              children: [
-                                for (final t in AppTab.values) _pages[t]!
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+          // ⭐ پس‌زمینه‌ی متحرک (پشت همه‌چیز). تنظیمش: config.dart ← kAnimatedBackground
+          const Positioned.fill(child: AnimatedBackground()),
+          Column(
+            children: [
+              const AppTitleBar(),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _Sidebar(),
+                    Expanded(
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([monitor, updater]),
+                        builder: (context, _) {
+                          return Column(
+                            children: [
+                              // بنر «آپدیت اومده» (بعد از چک خودکار موقع باز شدن)
+                              if (updater.noticeVisible && updater.info != null)
+                                _UpdateBanner(version: updater.info!.version),
+                              if (monitor.bannerText != null)
+                                _AlertBanner(
+                                    text: monitor.bannerText!,
+                                    color: monitor.bannerColor),
+                              Expanded(
+                                // IndexedStack همه‌ی صفحه‌ها رو نگه می‌داره و فقط یکی رو نشون می‌ده
+                                // (برای همین اسلایدرهای Settings با عوض کردن تب پاک نمی‌شن)
+                                child: IndexedStack(
+                                  index: monitor.tab.index,
+                                  children: [
+                                    for (final t in AppTab.values) _pages[t]!
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -185,9 +194,12 @@ class _UpdateBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      color: AppColors.blue,
-      padding: const EdgeInsets.fromLTRB(14, 4, 10, 4),
+      margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      padding: const EdgeInsets.fromLTRB(16, 4, 10, 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(colors: [AppColors.accent2, AppColors.accent]),
+      ),
       child: Row(
         children: [
           const Icon(Icons.system_update_alt, size: 16, color: Colors.white),
@@ -227,18 +239,22 @@ class _AlertBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      color: color,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
         children: [
           Expanded(
             child: Text('⚠  $text',
-                style: TextStyle(fontSize: 12, color: AppColors.bg)),
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.bg)),
           ),
           InkWell(
             onTap: monitor.hideBanner,
-            child: Icon(Icons.close, size: 16, color: AppColors.bg),
+            child: const Icon(Icons.close, size: 16, color: AppColors.bg),
           ),
         ],
       ),
@@ -246,128 +262,117 @@ class _AlertBanner extends StatelessWidget {
   }
 }
 
-// ── منوی کناری ───────────────────────────────────────────────────────────────
+// ── منوی کناری (شیشه‌ای) ─────────────────────────────────────────────────────
 class _Sidebar extends StatelessWidget {
   const _Sidebar();
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 180,
-      child: ListenableBuilder(
-        listenable: Listenable.merge([monitor, updater]),
-        builder: (context, _) {
-          return Material(
-            color: AppColors.card,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // لوگو: نقطه‌ی قرمز + اسم
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 20),
-                  child: Row(
-                    children: [
-                      Icon(Icons.circle, size: 10, color: AppColors.crit),
-                      const SizedBox(width: 8),
-                      Text('SysMon',
-                          style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.text1)),
-                    ],
-                  ),
-                ),
-
-                for (final item in _navItems) ...[
-                  // خط جداکننده قبل از Log
-                  if (item.tab == AppTab.log)
-                    Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      child: Divider(height: 1, color: AppColors.border),
-                    ),
-                  _navButton(item),
-                ],
-
-                const Spacer(),
-
-                // ⭐ دکمه‌ی تیره / روشن
-                _themeButton(),
-
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-                  child: Text('v$kAppVersion', style: AppText.caption),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  /// دکمه‌ی عوض کردن تم. شکلش مثل بقیه‌ی آیتم‌های منوئه.
-  Widget _themeButton() {
-    final dark = monitor.isDark;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          hoverColor: AppColors.border2,
-          onTap: () => monitor.toggleTheme(), // ← فقط همین یک خط کار اصلی رو می‌کنه
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(
-              children: [
-                Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                    size: 16, color: AppColors.text2),
-                const SizedBox(width: 10),
-                Text(dark ? 'Light mode' : 'Dark mode',
-                    style: TextStyle(fontSize: 12, color: AppColors.text2)),
-              ],
-            ),
+      padding: const EdgeInsets.fromLTRB(14, 4, 0, 14),
+      child: SizedBox(
+        width: 200,
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([monitor, updater]),
+            builder: (context, _) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // لوگو: نقطه‌ی قرمز + اسم
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(8, 4, 8, 18),
+                    child: Row(
+                      children: [
+                        Icon(Icons.circle, size: 14, color: AppColors.crit),
+                        SizedBox(width: 10),
+                        Text('SysMon',
+                            style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.text1)),
+                      ],
+                    ),
+                  ),
+
+                  for (final item in _navItems) ...[
+                    // خط جداکننده قبل از Log
+                    if (item.tab == AppTab.log)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                        child: Divider(height: 1, color: AppColors.border),
+                      ),
+                    _navButton(item),
+                  ],
+
+                  const Spacer(),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(10, 0, 10, 4),
+                    child: Text('v$kAppVersion', style: AppText.caption),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
 
+  /// یک آیتم منو. آیتم فعال: گرادیان آبی‌بنفش با درخشش (مثل طرح)
   Widget _navButton(_NavItem item) {
     final active = monitor.tab == item.tab;
+    final radius = BorderRadius.circular(14);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-      child: Material(
-        color: active ? AppColors.navActive : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          hoverColor: AppColors.border2,
-          onTap: () => monitor.setTab(item.tab),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(
-              children: [
-                Icon(item.icon,
-                    size: 16, color: active ? AppColors.text1 : AppColors.text2),
-                const SizedBox(width: 10),
-                Text(item.label,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: active ? AppColors.text1 : AppColors.text2)),
-                // نقطه‌ی نارنجی کنار Settings وقتی نسخه‌ی جدید هست
-                if (item.tab == AppTab.settings && updater.hasUpdate) ...[
-                  const Spacer(),
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration:
-                        BoxDecoration(color: AppColors.warn, shape: BoxShape.circle),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: active
+              ? const LinearGradient(colors: [AppColors.accent2, AppColors.accent])
+              : null,
+          border: active ? Border.all(color: Colors.white.withAlpha(70)) : null,
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: AppColors.accent2.withAlpha(110),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
                   ),
+                ]
+              : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            hoverColor: Colors.white.withAlpha(22),
+            onTap: () => monitor.setTab(item.tab),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              child: Row(
+                children: [
+                  Icon(item.icon,
+                      size: 18, color: active ? Colors.white : AppColors.text2),
+                  const SizedBox(width: 12),
+                  Text(item.label,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                          color: active ? Colors.white : AppColors.text2)),
+                  // نقطه‌ی نارنجی کنار Settings وقتی نسخه‌ی جدید هست
+                  if (item.tab == AppTab.settings && updater.hasUpdate) ...[
+                    const Spacer(),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                          color: AppColors.warn, shape: BoxShape.circle),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

@@ -181,6 +181,7 @@ class MonitorController extends ChangeNotifier {
   /// روشن / خاموش کردن حالت گیمینگ (سوییچ توی Settings) — فوراً اعمال می‌شه
   void setGamingEnabled(bool on) {
     gaming.enabled = on;
+    _syncEffects();
     logEvent(
         on
             ? 'Gaming mode ON — higher alert limits are in use.'
@@ -190,11 +191,25 @@ class MonitorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// افکت‌های سنگین (تاری + انیمیشن) فقط وقتی فعالن که حالت گیمینگ با گزینه‌ی Freeze روشن نباشه
+  void _syncEffects() {
+    AppEffects.active.value = !(gaming.enabled && gaming.freezeEffects);
+  }
+
+  /// گزینه‌ی «Freeze animations and blur» توی حالت گیمینگ (سوییچ فوری)
+  void setGamingFreeze(bool on) {
+    gaming.freezeEffects = on;
+    _syncEffects();
+    notifyListeners();
+  }
+
   /// ذخیره‌ی آستانه‌های حالت گیمینگ (دکمه‌ی Apply & Save)
   void applyGaming(GamingSettings g) {
     final on = gaming.enabled; // کلید روشن/خاموش جداست و با Apply عوض نمی‌شه
+    final freeze = gaming.freezeEffects; // سوییچ Freeze هم فوریه
     gaming = g.copy();
     gaming.enabled = on;
+    gaming.freezeEffects = freeze;
     notifyListeners();
   }
 
@@ -210,7 +225,8 @@ class MonitorController extends ChangeNotifier {
   /// برگشتن به تنظیمات پیش‌فرض (دکمه‌ی Reset to defaults)
   void resetSettings() {
     settings = Settings(); // یک نمونه‌ی تازه = همون مقدارهای پیش‌فرض config.dart
-    gaming = GamingSettings(enabled: gaming.enabled); // آستانه‌های گیمینگ هم پیش‌فرض (روشن/خاموش بودنش عوض نمی‌شه)
+    gaming = GamingSettings(
+        enabled: gaming.enabled, freezeEffects: gaming.freezeEffects); // آستانه‌های گیمینگ هم پیش‌فرض (دو سوییچش عوض نمی‌شه)
     _restartTimer();
     logEvent('Settings reset to defaults.', LogTag.info);
     _fileLog('[SETTINGS] User reset settings to defaults.');

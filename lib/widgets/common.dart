@@ -1,47 +1,83 @@
 // ════════════════════════════════════════════════════════════════════════════
-// widgets/common.dart  —  قطعه‌های آماده‌ی ظاهر که توی همه‌ی صفحه‌ها استفاده می‌شن.
+// widgets/common.dart  —  قطعه‌های آماده‌ی ظاهر (طرح شیشه‌ای)
 //
-//   AppCard      کارت با حاشیه          (قبلاً self._card)
-//   CardRow      چند کارت کنار هم
-//   PageTitle    تیتر بالای هر صفحه
-//   InfoRow      یک ردیف «برچسب ........ مقدار»
-//   StatCard     کارت کوچیک با عنوان و عدد بزرگ
-//   BarMeter     نوار پیشرفت باریک
-//   AppButton    ⭐ دکمه — اگه می‌خوای شکل همه‌ی دکمه‌ها رو عوض کنی همین‌جا
+//   AppCard       ⭐ کارت شیشه‌ای (تار + لبه‌ی روشن + سایه)   (همه‌ی کارت‌های برنامه)
+//   CardRow       چند کارت کنار هم
+//   PageTitle     تیتر بالای هر صفحه
+//   InfoRow       یک ردیف «برچسب ........ مقدار»
+//   StatCard      کارت کوچیک با عنوان و عدد بزرگ
+//   BarMeter      نوار پیشرفت باریک
+//   AppButton     ⭐ دکمه — شکل همه‌ی دکمه‌های برنامه همین‌جاست
 //   LabeledSlider اسلایدر با برچسب و عدد
+//
+// ظاهر شیشه‌ای از kGlassBlur و kGlassRadius (توی config.dart) کنترل می‌شه.
 // ════════════════════════════════════════════════════════════════════════════
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../config.dart';
 
-/// کارت: یک مستطیل با پس‌زمینه و حاشیه. هر چیزی رو می‌تونی توش بذاری.
+/// کارت شیشه‌ای: پس‌زمینه‌ی متحرک پشتش تار می‌شه و یک لایه‌ی سفیدِ نیمه‌شفاف روش میاد.
+/// blur: false یعنی بدون تاری (برای کارت‌های کوچیک؛ سبک‌تره)
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
     this.padding = EdgeInsets.zero,
+    this.blur = true,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final bool blur;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final radius = BorderRadius.circular(kGlassRadius);
+
+    // خود شیشه: لایه‌ی سفید نیمه‌شفاف (از گوشه‌ی بالا-چپ روشن‌تر) + لبه‌ی روشن
+    final surface = Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.card,
+        borderRadius: radius,
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(8), // گوشه‌ها رو گردتر/تیزتر کن
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0x2BFFFFFF), Color(0x0FFFFFFF)],
+        ),
       ),
       child: child,
+    );
+
+    // تاری فقط وقتی افکت‌ها فعالن (توی حالت گیمینگ خاموش می‌شه تا GPU آزاد بمونه)
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppEffects.active,
+      builder: (context, effectsOn, _) {
+        final glass = (blur && effectsOn && kGlassBlur > 0)
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
+                child: surface,
+              )
+            : surface;
+
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: const [
+              BoxShadow(color: Color(0x26000000), blurRadius: 24, offset: Offset(0, 10)),
+            ],
+          ),
+          child: ClipRRect(borderRadius: radius, child: glass),
+        );
+      },
     );
   }
 }
 
 /// چند کارت کنار هم با فاصله‌ی مساوی و ارتفاع برابر
 class CardRow extends StatelessWidget {
-  const CardRow({super.key, required this.children, this.gap = 8});
+  const CardRow({super.key, required this.children, this.gap = 12});
 
   final List<Widget> children;
   final double gap;
@@ -69,7 +105,7 @@ class PageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         children: [
           Text(text, style: AppText.title),
@@ -92,7 +128,7 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: Row(
         children: [
           SizedBox(width: labelWidth, child: Text(label, style: AppText.small)),
@@ -113,11 +149,12 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      blur: false,
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         children: [
-          Text(label, style: AppText.caption),
-          const SizedBox(height: 4),
+          Text(label, style: AppText.small),
+          const SizedBox(height: 6),
           Text(value, style: AppText.value),
         ],
       ),
@@ -161,6 +198,8 @@ class BarMeter extends StatelessWidget {
 }
 
 /// ⭐ دکمه‌ی استاندارد برنامه.
+///   • بدون color  ← دکمه‌ی گرادیانی آبی‌بنفش با درخشش (مثل دکمه‌ی Watch)
+///   • با color    ← دکمه‌ی تک‌رنگ (سبز، قرمز، یا شیشه‌ای مثل AppColors.border2)
 /// مثال:
 ///   AppButton(label: 'Clear', onPressed: () => monitor.clearEvents())
 ///   AppButton(label: 'Save', icon: Icons.save, color: AppColors.ok, onPressed: ...)
@@ -169,8 +208,8 @@ class AppButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.color, // null یعنی رنگ آبی پیش‌فرض
-    this.textColor, // null یعنی سفید
+    this.color,
+    this.textColor,
     this.icon,
   });
 
@@ -182,21 +221,52 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color ?? AppColors.blue,
-        foregroundColor: textColor ?? Colors.white,
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[Icon(icon, size: 16), const SizedBox(width: 6)],
-          Text(label),
-        ],
+    final radius = BorderRadius.circular(12);
+    final fg = textColor ?? Colors.white;
+    final gradient = color == null;
+
+    return Opacity(
+      opacity: onPressed == null ? 0.5 : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          color: color,
+          gradient: gradient
+              ? const LinearGradient(colors: [AppColors.accent2, AppColors.accent])
+              : null,
+          border: Border.all(color: Colors.white.withAlpha(gradient ? 70 : 28)),
+          boxShadow: gradient
+              ? [
+                  BoxShadow(
+                    color: AppColors.accent.withAlpha(90),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 16, color: fg),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -206,13 +276,21 @@ class AppButton extends StatelessWidget {
 InputDecoration inputDecoration(String hint) => InputDecoration(
       isDense: true,
       filled: true,
-      fillColor: AppColors.border2,
+      fillColor: const Color(0x14FFFFFF),
       hintText: hint,
       hintStyle: AppText.caption,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
     );
 
@@ -239,21 +317,30 @@ class LabeledSlider extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 560),
       child: Row(
         children: [
-          SizedBox(width: 160, child: Text(label, style: AppText.small)),
+          SizedBox(width: 170, child: Text(label, style: AppText.small)),
           Expanded(
-            child: Slider(
-              value: value.toDouble(),
-              min: min.toDouble(),
-              max: max.toDouble(),
-              divisions: max - min,
-              onChanged: (v) => onChanged(v.round()),
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 4,
+                activeTrackColor: AppColors.accent,
+                inactiveTrackColor: AppColors.border2,
+                thumbColor: Colors.white,
+                overlayColor: AppColors.accent.withAlpha(50),
+              ),
+              child: Slider(
+                value: value.toDouble(),
+                min: min.toDouble(),
+                max: max.toDouble(),
+                divisions: max - min,
+                onChanged: (v) => onChanged(v.round()),
+              ),
             ),
           ),
           SizedBox(
             width: 36,
             child: Text('$value',
                 textAlign: TextAlign.right,
-                style: TextStyle(fontSize: 12, color: AppColors.blue)),
+                style: const TextStyle(fontSize: 12, color: AppColors.blue)),
           ),
         ],
       ),

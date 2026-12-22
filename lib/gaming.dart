@@ -11,12 +11,14 @@
 
 class GamingSettings {
   bool enabled; // حالت گیمینگ روشنه؟
+  bool freezeEffects; // با روشن شدن حالت گیمینگ، تاری و انیمیشن پس‌زمینه متوقف بشه؟
   int cpuWarn, cpuCrit;
   int ramWarn, ramCrit;
   int gpuWarn, gpuCrit; // بازی‌ها GPU رو تا ۱۰۰٪ می‌برن، پس پیش‌فرض عملاً هشداری نمی‌ده
 
   GamingSettings({
     this.enabled = false,
+    this.freezeEffects = true,
     this.cpuWarn = 90,
     this.cpuCrit = 97,
     this.ramWarn = 90,
@@ -27,6 +29,7 @@ class GamingSettings {
 
   GamingSettings copy() => GamingSettings(
         enabled: enabled,
+        freezeEffects: freezeEffects,
         cpuWarn: cpuWarn,
         cpuCrit: cpuCrit,
         ramWarn: ramWarn,
